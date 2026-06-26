@@ -1,0 +1,55 @@
+"QUERY PLAN"
+Limit  (cost=35413.85..35413.87 rows=10 width=642) (actual time=579.098..579.675 rows=10.00 loops=1)
+  Buffers: shared hit=9153
+  CTE creator_totals
+    ->  Finalize HashAggregate  (cost=33268.87..33600.38 rows=33151 width=26) (actual time=555.685..561.864 rows=37852.00 loops=1)
+"          Group Key: c.username, c.niche"
+          Batches: 1  Memory Usage: 3097kB
+          Buffers: shared hit=9153
+          ->  Gather  (cost=24384.44..32672.15 rows=79562 width=26) (actual time=493.011..508.270 rows=111936.00 loops=1)
+                Workers Planned: 2
+                Workers Launched: 2
+                Buffers: shared hit=9153
+                ->  Partial HashAggregate  (cost=23384.44..23715.95 rows=33151 width=26) (actual time=487.500..494.152 rows=37312.00 loops=3)
+"                      Group Key: c.username, c.niche"
+                      Batches: 1  Memory Usage: 3097kB
+                      Buffers: shared hit=9153
+                      Worker 0:  Batches: 1  Memory Usage: 3097kB
+                      Worker 1:  Batches: 1  Memory Usage: 3097kB
+                      ->  Parallel Hash Join  (cost=8171.43..20895.69 rows=331833 width=22) (actual time=40.776..342.574 rows=265600.67 loops=3)
+                            Hash Cond: (p.creator_id = c.id)
+                            Buffers: shared hit=9153
+                            ->  Parallel Hash Join  (cost=6470.59..18101.02 rows=416667 width=20) (actual time=34.209..219.997 rows=333333.33 loops=3)
+                                  Hash Cond: (e.post_id = p.post_id)
+                                  Buffers: shared hit=8870
+                                  ->  Parallel Seq Scan on engagements e  (cost=0.00..10536.67 rows=416667 width=8) (actual time=0.010..23.456 rows=333333.33 loops=3)
+                                        Buffers: shared hit=6370
+                                  ->  Parallel Hash  (cost=4264.71..4264.71 rows=176471 width=20) (actual time=33.876..33.877 rows=100000.00 loops=3)
+                                        Buckets: 524288  Batches: 1  Memory Usage: 20608kB
+                                        Buffers: shared hit=2500
+                                        ->  Parallel Seq Scan on posts p  (cost=0.00..4264.71 rows=176471 width=20) (actual time=0.015..9.828 rows=100000.00 loops=3)
+                                              Buffers: shared hit=2500
+                            ->  Parallel Hash  (cost=1493.43..1493.43 rows=16592 width=34) (actual time=6.474..6.475 rows=13285.67 loops=3)
+                                  Buckets: 65536  Batches: 1  Memory Usage: 3296kB
+                                  Buffers: shared hit=283
+                                  ->  Parallel Index Only Scan using idx_super_creators on creators c  (cost=0.41..1493.43 rows=16592 width=34) (actual time=0.140..2.345 rows=13285.67 loops=3)
+                                        Heap Fetches: 0
+                                        Index Searches: 1
+                                        Buffers: shared hit=283
+  InitPlan 2
+    ->  Aggregate  (cost=745.90..745.91 rows=1 width=32) (actual time=16.443..16.444 rows=1.00 loops=1)
+          ->  CTE Scan on creator_totals  (cost=0.00..663.02 rows=33151 width=8) (actual time=0.001..13.444 rows=37852.00 loops=1)
+                Storage: Memory  Maximum Storage: 2538kB
+  ->  Sort  (cost=1067.56..1095.19 rows=11050 width=642) (actual time=579.096..579.097 rows=10.00 loops=1)
+        Sort Key: ct.total_reactions DESC
+        Sort Method: top-N heapsort  Memory: 26kB
+        Buffers: shared hit=9153
+        ->  CTE Scan on creator_totals ct  (cost=0.00..828.78 rows=11050 width=642) (actual time=572.140..577.942 rows=16159.00 loops=1)
+              Filter: ((total_reactions)::numeric > (InitPlan 2).col1)
+              Rows Removed by Filter: 21693
+              Storage: Memory  Maximum Storage: 2538kB
+              Buffers: shared hit=9153
+Planning:
+  Buffers: shared hit=30
+Planning Time: 0.647 ms
+Execution Time: 579.906 ms
